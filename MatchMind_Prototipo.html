@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatchMind — Inteligencia Táctica FIFA 2026</title>
+<style>
+:root{
+  --bg:#04060e;--bg2:#080d1a;--card:#0d1525;--card2:#111e36;
+  --border:#1e3a5f;--border2:#2a4f7a;
+  --gold:#f0c040;--gold2:#d4a820;--gold-dim:rgba(240,192,64,0.13);
+  --red:#c41c30;--red2:#e02040;--red-dim:rgba(196,28,48,0.15);
+  --text:#fff;--text2:#c8d8e8;--dim:#6a85a0;
+  --green:#00cc66;--green-dim:rgba(0,204,102,0.13);
+  --orange:#ff8800;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh;}
+
+/* ── TOPBAR ── */
+#topbar{
+  height:54px;flex-shrink:0;z-index:100;
+  background:linear-gradient(90deg,#020510,#0a1428 50%,#020510);
+  border-bottom:2px solid var(--gold);
+  display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:12px;
+}
+.tb-logo{font-size:20px;font-weight:900;letter-spacing:3px;color:var(--gold);text-transform:uppercase;white-space:nowrap;}
+.tb-logo em{color:#fff;font-style:normal;}
+.tb-scorebox{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.55);border:1px solid var(--gold);border-radius:8px;padding:5px 16px;}
+.tb-team{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;}
+.tb-flag{font-size:20px;}
+.tb-score{font-size:22px;font-weight:900;color:var(--gold);padding:0 8px;letter-spacing:1px;}
+.tb-pen{font-size:11px;font-weight:700;color:var(--green);margin-left:2px;}
+.tb-badge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:4px;letter-spacing:.5px;}
+.tb-ok{color:var(--green);background:var(--green-dim);border:1px solid var(--green);}
+.tb-next{color:var(--red2);background:var(--red-dim);border:1px solid var(--red);animation:blink 2s infinite;}
+.tb-live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+/* ── NAVBAR ── */
+#navbar{
+  flex-shrink:0;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;overflow-x:auto;gap:2px;padding:0 10px;
+  scrollbar-width:none;
+}
+#navbar::-webkit-scrollbar{display:none;}
+.nav-sep{width:1px;height:22px;background:var(--border);flex-shrink:0;margin:0 4px;}
+.nav{display:flex;align-items:center;gap:7px;padding:0 14px;height:40px;cursor:pointer;border-bottom:3px solid transparent;font-size:12px;color:var(--dim);white-space:nowrap;transition:all .15s;flex-shrink:0;}
+.nav:hover{color:var(--text);background:var(--gold-dim);}
+.nav.on{border-bottom-color:var(--gold);color:var(--gold);font-weight:700;background:var(--gold-dim);}
+.nav-ico{font-size:14px;}
+.nbg{font-size:10px;font-weight:700;background:var(--gold);color:#000;padding:1px 5px;border-radius:8px;margin-left:2px;}
+.nbr{font-size:10px;font-weight:700;background:var(--red);color:#fff;padding:1px 5px;border-radius:8px;margin-left:2px;}
+.nb-acc{font-size:11px;font-weight:700;color:var(--green);padding:0 10px;border-left:1px solid var(--border);white-space:nowrap;flex-shrink:0;}
+
+/* ── CONTENT ── */
+#content{flex:1;overflow-y:auto;position:relative;min-height:0;}
+#content::before{content:'';position:fixed;top:94px;left:0;right:0;bottom:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64'%3E%3Cpolygon points='28,2 54,16 54,48 28,62 2,48 2,16' fill='none' stroke='%231e3a5f' stroke-width='.6' opacity='.5'/%3E%3C/svg%3E");background-size:56px 64px;pointer-events:none;z-index:0;}
+.sc{display:none;padding:24px;position:relative;z-index:1;min-height:calc(100vh - 94px);animation:fi .2s ease;}
+.sc.on{display:block;}
+@keyframes fi{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+/* ── ATOMS ── */
+.kicker{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);margin-bottom:4px;}
+.htitle{font-size:26px;font-weight:900;margin-bottom:18px;line-height:1.2;}
+.htitle span{color:var(--gold);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.ct{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);margin-bottom:12px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.badge{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.bg{background:var(--gold-dim);color:var(--gold);border:1px solid var(--gold2);}
+.br{background:var(--red-dim);color:var(--red2);border:1px solid var(--red);}
+.bgrn{background:var(--green-dim);color:var(--green);border:1px solid var(--green);}
+.bor{background:rgba(255,136,0,.15);color:var(--orange);border:1px solid var(--orange);}
+.bbl{background:rgba(50,120,255,.13);color:#5599ff;border:1px solid #3366cc;}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);}
+.sr:last-child{border:none;}
+.sl{font-size:13px;color:var(--text2);}
+.sv{font-size:13px;font-weight:700;}
+.bw{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-top:5px;}
+.bf{height:100%;border-radius:3px;transition:width 1.2s;}
+.bg-fill{background:linear-gradient(90deg,var(--gold2),var(--gold));}
+.br-fill{background:linear-gradient(90deg,var(--red),var(--red2));}
+.bn-fill{background:linear-gradient(90deg,#009944,var(--green));}
+.btn{padding:10px 22px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:700;transition:all .15s;font-family:inherit;}
+.btg{background:var(--gold);color:#000;}.btg:hover{background:#ffd040;transform:translateY(-1px);}
+.bto{background:transparent;border:1px solid var(--border2);color:var(--text);}.bto:hover{border-color:var(--gold);color:var(--gold);}
+.al{padding:12px 16px;border-radius:8px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start;}
+.al-r{background:var(--red-dim);border:1px solid rgba(196,28,48,.4);}
+.al-g{background:var(--gold-dim);border:1px solid rgba(240,192,64,.4);}
+.al-n{background:var(--green-dim);border:1px solid rgba(0,204,102,.4);}
+.al-b{background:rgba(50,120,255,.1);border:1px solid rgba(50,120,255,.4);}
+.al-ico{font-size:18px;flex-shrink:0;margin-top:1px;}
+.al-t{font-size:13px;line-height:1.5;color:var(--text2);}
+.al-t strong{color:var(--text);}
+.pc{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;gap:12px;align-items:flex-start;}
+.pn{width:36px;height:36px;border-radius:8px;background:var(--gold-dim);border:1px solid var(--gold2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:var(--gold);flex-shrink:0;}
+.pi{flex:1;}.pm{font-size:14px;font-weight:700;margin-bottom:2px;}.pp{font-size:11px;color:var(--dim);}.pa{font-size:11px;margin-top:4px;}
+.vc{background:var(--card2);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:10px;}
+.vc.med{border-left-color:var(--orange);}.vc.lo{border-left-color:var(--green);}
+.vt{font-size:13px;font-weight:700;margin-bottom:3px;}.vd{font-size:12px;color:var(--dim);}
+.tl-item{display:flex;gap:12px;align-items:flex-start;padding:8px 0;}
+.tmin{width:42px;text-align:right;font-size:12px;font-weight:700;color:var(--gold);flex-shrink:0;padding-top:2px;}
+.tdw{display:flex;flex-direction:column;align-items:center;flex-shrink:0;}
+.td{width:12px;height:12px;border-radius:50%;border:2px solid var(--border);margin-top:4px;flex-shrink:0;}
+.td.gp{background:var(--green);border-color:var(--green);}
+.td.ga{background:var(--red);border-color:var(--red);}
+.td.var{background:#aa66ff;border-color:#aa66ff;}
+.td.cb{background:var(--gold);border-color:var(--gold);}
+.tl{width:2px;flex:1;background:var(--border);min-height:20px;}
+.tc{font-size:13px;color:var(--text2);padding-bottom:4px;}.tc strong{color:var(--text);}
+.oc{background:var(--card2);border:2px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:all .2s;}
+.oc:hover{border-color:var(--gold);background:var(--gold-dim);}
+.oc.sel{border-color:var(--green);background:var(--green-dim);}
+.on-l{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.ot{font-size:15px;font-weight:700;margin-bottom:4px;}.od{font-size:12px;color:var(--dim);line-height:1.4;}
+.oico{font-size:28px;margin-bottom:8px;}.oprob{margin-top:10px;font-size:12px;font-weight:700;color:var(--green);}
+.fp{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;}
+.fc{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid rgba(255,255,255,.3);transition:all .2s;}
+.fp:hover .fc{transform:scale(1.1);}
+.fp-p{background:rgba(220,0,50,.3);border-color:#dd0032;color:#fff;}
+.fp-f{background:rgba(0,50,180,.3);border-color:#3355dd;color:#fff;}
+.fp-g{background:rgba(240,192,64,.3);border-color:var(--gold);color:var(--gold);}
+.fp-s{background:rgba(0,200,100,.3);border-color:var(--green);color:var(--green);}
+.fr{display:flex;justify-content:center;gap:14px;margin:8px 0;}
+.field{background:linear-gradient(180deg,#0a2e0a,#0d3d0d);border:2px solid #1a5c1a;border-radius:12px;padding:16px;}
+.pl{display:flex;align-items:flex-start;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px 18px;margin:3px 0;cursor:pointer;transition:all .2s;width:100%;}
+.pl:hover,.pl.exp{border-color:var(--gold);background:var(--gold-dim);}
+.pl-t{font-size:14px;font-weight:700;margin-bottom:2px;}.pl-s{font-size:12px;color:var(--dim);}
+.pl-ex{display:none;margin-top:8px;padding:10px;background:rgba(0,0,0,.3);border-radius:6px;font-size:12px;color:var(--text2);line-height:1.5;}
+.pl.exp .pl-ex{display:block;}
+.pl-ico{font-size:22px;margin-right:12px;flex-shrink:0;}
+.ai-b{margin-left:auto;flex-shrink:0;background:var(--gold-dim);border:1px solid var(--gold2);color:var(--gold);font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;text-transform:uppercase;}
+.trw{display:flex;flex-direction:column;align-items:center;gap:16px;}
+.tr{position:relative;width:160px;height:160px;}
+.tr svg{transform:rotate(-90deg);}
+.tbr{display:flex;gap:12px;}
+.ds{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card2);border:1px solid var(--border);border-radius:8px;}
+.dd{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.don{background:var(--green);}.dpa{background:var(--orange);}
+.dn{flex:1;font-size:13px;}.dv{font-size:11px;color:var(--dim);}
+.res-hero{text-align:center;padding:38px 20px;background:radial-gradient(ellipse at center,rgba(240,192,64,.1) 0%,transparent 70%);border-radius:16px;border:1px solid var(--border);}
+.res-score{font-size:66px;font-weight:900;color:var(--gold);letter-spacing:6px;}
+.res-pen{font-size:22px;font-weight:700;color:var(--green);margin-top:4px;}
+.acc-n{font-size:52px;font-weight:900;color:var(--green);}
+
+/* Demo step cards */
+.demo-step{display:flex;gap:16px;align-items:flex-start;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:12px;transition:all .2s;cursor:pointer;}
+.demo-step:hover{border-color:var(--gold);background:var(--gold-dim);}
+.demo-num{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#000;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;flex-shrink:0;}
+.demo-body{flex:1;}
+.demo-title{font-size:15px;font-weight:700;margin-bottom:4px;}
+.demo-desc{font-size:12px;color:var(--dim);line-height:1.5;}
+.demo-time{font-size:11px;font-weight:700;color:var(--gold);margin-top:6px;}
+.demo-action{font-size:12px;color:var(--green);margin-top:4px;font-style:italic;}
+.demo-nav{margin-left:auto;flex-shrink:0;}
+
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="tb-logo">Match<em>Mind</em></div>
+  <div class="tb-scorebox">
+    <div class="tb-team"><span class="tb-flag">🇵🇾</span> PAR</div>
+    <div class="tb-score">1 – 1</div>
+    <div class="tb-team">ALE <span class="tb-flag">🇩🇪</span></div>
+    <div class="tb-pen">(4-3 PEN)</div>
+    <div class="tb-badge tb-ok" style="margin-left:10px;">✓ CLASIFICADO</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <div class="tb-badge tb-next">⚔️ PRÓXIMO: vs FRANCIA · 4 JUL</div>
+    <div class="tb-live"><div class="dot"></div> IA activa · &lt;30s</div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<div id="navbar">
+  <div class="nav on"  onclick="go('landing')"><span class="nav-ico">🏠</span> Inicio</div>
+  <div class="nav" onclick="go('demo-guide')"><span class="nav-ico">🗺️</span> Guía Demo <span class="nbg">START</span></div>
+  <div class="nav-sep"></div>
+  <div class="nav" onclick="go('dashboard')"><span class="nav-ico">📡</span> Dashboard <span class="nbg">OCTAVOS</span></div>
+  <div class="nav" onclick="go('radiografia')"><span class="nav-ico">🔍</span> Radiografía Rival</div>
+  <div class="nav" onclick="go('compatibilidad')"><span class="nav-ico">⚡</span> Compatibilidad</div>
+  <div class="nav" onclick="go('simulador')"><span class="nav-ico">🎮</span> Simulador</div>
+  <div class="nav-sep"></div>
+  <div class="nav" onclick="go('dikw')"><span class="nav-ico">🧠</span> DIKW / IA</div>
+  <div class="nav" onclick="go('cb1')"><span class="nav-ico">🧊</span> CB #1</div>
+  <div class="nav" onclick="go('cb2')"><span class="nav-ico">🧊</span> CB #2</div>
+  <div class="nav" onclick="go('pelota')"><span class="nav-ico">⚽</span> Pelota Parada</div>
+  <div class="nav-sep"></div>
+  <div class="nav" onclick="go('post')"><span class="nav-ico">🏆</span> PAR 1-1 ALE</div>
+  <div class="nav" onclick="go('admin')"><span class="nav-ico">⚙️</span> Admin</div>
+  <div style="flex:1;"></div>
+  <div class="nb-acc">✓ 79% precisión · PAR 4-3 ALE</div>
+</div>
+
+<div id="content">
+
+<!-- ══ LANDING ══ -->
+<div id="sc-landing" class="sc on">
+  <div style="text-align:center;padding:40px 20px 24px;">
+    <div style="font-size:52px;font-weight:900;letter-spacing:5px;text-transform:uppercase;margin-bottom:10px;"><span style="color:#fff;">Match</span><span style="color:var(--gold);">Mind</span></div>
+    <div style="font-size:17px;font-weight:300;color:var(--text2);margin-bottom:20px;letter-spacing:2px;">Inteligencia táctica para el <span style="color:var(--gold);font-weight:700;">Cooling Break</span></div>
+    <div style="margin-bottom:8px;">
+      <div style="display:inline-flex;align-items:center;gap:14px;background:rgba(0,0,0,.5);border:2px solid var(--red);border-radius:10px;padding:12px 26px;margin-bottom:6px;font-size:14px;font-weight:700;">
+        <span>🇵🇾 Paraguay</span><span style="font-size:22px;font-weight:900;color:var(--red2);padding:0 10px;">VS</span><span>🇫🇷 Francia</span>
+        <span style="font-size:12px;color:var(--dim);margin-left:8px;">Octavos de Final · Filadelfia · 4 Jul 2026</span>
+      </div>
+    </div>
+    <div style="margin-bottom:18px;">
+      <div style="display:inline-flex;align-items:center;gap:12px;background:var(--green-dim);border:1px solid var(--green);border-radius:8px;padding:8px 20px;font-size:13px;">
+        <span>✅</span><span>CASO PROBADO: <strong>Paraguay 1-1 Alemania (4-3 pen)</strong> · 16avos · Enciso 42' · IA: 79% precisión</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;">
+      <button class="btn btg" onclick="go('demo-guide')" style="font-size:14px;padding:12px 26px;">🗺️ Ver Recorrido Demo</button>
+      <button class="btn bto" onclick="go('dashboard')" style="font-size:14px;padding:12px 26px;">▶ Iniciar Demo</button>
+      <button class="btn bto" onclick="go('post')" style="font-size:14px;padding:12px 26px;">🏆 Caso: vs Alemania</button>
+    </div>
+  </div>
+
+  <div class="g4" style="margin-bottom:16px;">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all .2s;" onclick="go('radiografia')">
+      <div style="font-size:30px;margin-bottom:8px;">🔍</div><div style="font-size:13px;font-weight:700;margin-bottom:5px;">Radiografía del Rival</div>
+      <div style="font-size:12px;color:var(--dim);line-height:1.5;">GPS TRACAB + Opta + StatsBomb. Mbappé 6 goles, Barcola desborda a Cáceres.</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all .2s;" onclick="go('compatibilidad')">
+      <div style="font-size:30px;margin-bottom:8px;">⚡</div><div style="font-size:13px;font-weight:700;margin-bottom:5px;">Compatibilidad Táctica</div>
+      <div style="font-size:12px;color:var(--dim);line-height:1.5;">Almirón vs Lucas Digne · 78% efectividad. Enciso como ejecutor.</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all .2s;" onclick="go('simulador')">
+      <div style="font-size:30px;margin-bottom:8px;">🎮</div><div style="font-size:13px;font-weight:700;margin-bottom:5px;">Simulación Pre-Partido</div>
+      <div style="font-size:12px;color:var(--dim);line-height:1.5;">Plan A: 4-4-2 bloque bajo + contragolpe. Mismo sistema vs Alemania.</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;cursor:pointer;transition:all .2s;" onclick="go('cb1')">
+      <div style="font-size:30px;margin-bottom:8px;">🧊</div><div style="font-size:13px;font-weight:700;margin-bottom:5px;">Cooling Break Intelligence</div>
+      <div style="font-size:12px;color:var(--dim);line-height:1.5;">Briefing en &lt;30 segundos para los 90 segundos de pausa FIFA 2026.</div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:180px;"><div class="ct">Stakeholder principal</div><div style="font-size:16px;font-weight:700;">DT Gustavo Alfaro</div><div style="font-size:13px;color:var(--dim);margin-top:2px;">"El Lechuga" · Director Técnico · APF Paraguay</div></div>
+    <div style="text-align:center;padding:0 16px;border-left:1px solid var(--border);"><div style="font-size:11px;color:var(--dim);text-transform:uppercase;">Resultado 16avos</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin-top:4px;">1-1 (4-3)</div><div style="font-size:11px;color:var(--dim);">vs Alemania · Penales</div></div>
+    <div style="text-align:center;padding:0 16px;border-left:1px solid var(--border);"><div style="font-size:11px;color:var(--dim);text-transform:uppercase;">Precisión IA</div><div style="font-size:20px;font-weight:900;color:var(--green);margin-top:4px;">79%</div><div style="font-size:11px;color:var(--dim);">Caso probado</div></div>
+    <div style="text-align:center;padding:0 16px;border-left:1px solid var(--border);"><div style="font-size:11px;color:var(--dim);text-transform:uppercase;">Goleador</div><div style="font-size:20px;font-weight:900;color:var(--gold);margin-top:4px;">Enciso</div><div style="font-size:11px;color:var(--dim);">Min 42 · cabezazo</div></div>
+    <div style="text-align:center;padding:0 16px;border-left:1px solid var(--border);"><div style="font-size:11px;color:var(--dim);text-transform:uppercase;">Próximo Rival</div><div style="font-size:20px;font-weight:900;color:var(--red2);margin-top:4px;">🇫🇷 FRA</div><div style="font-size:11px;color:var(--dim);">4 Jul · Filadelfia</div></div>
+  </div>
+</div>
+
+<!-- ══ GUÍA DE DEMO ══ -->
+<div id="sc-demo-guide" class="sc">
+  <div class="kicker">Recorrido de Demo · Instrucciones para el presentador</div>
+  <div class="htitle">🗺️ Guía de <span>Demo Interactivo</span></div>
+  <div class="al al-g">
+    <span class="al-ico">⏱️</span>
+    <div class="al-t"><strong>Duración estimada del recorrido: 3-4 minutos.</strong> Este guión muestra el flujo completo de MatchMind — desde el problema hasta el resultado probado. Haz clic en cada paso para navegar directamente a esa pantalla.</div>
+  </div>
+
+  <div class="g2" style="margin-bottom:20px;">
+    <div>
+      <div class="demo-step" onclick="go('landing')">
+        <div class="demo-num">1</div>
+        <div class="demo-body">
+          <div class="demo-title">🏠 Inicio — Contexto del Problema</div>
+          <div class="demo-desc">Presentar MatchMind: "Paraguay juega Octavos contra Francia. El DT Alfaro tiene 90 segundos en el Cooling Break para cambiar el partido — MatchMind cruza datos GPS de TRACAB, video y estadísticas de Opta para entregar 3 opciones tácticas accionables."</div>
+          <div class="demo-time">⏱ ~30 segundos</div>
+          <div class="demo-action">→ Mostrar el marcador en el topbar (1-1 ALE, clasificado) y el próximo rival (Francia)</div>
+        </div>
+      </div>
+
+      <div class="demo-step" onclick="go('radiografia')">
+        <div class="demo-num">2</div>
+        <div class="demo-body">
+          <div class="demo-title">🔍 Radiografía del Rival — IA analiza a Francia</div>
+          <div class="demo-desc">Mostrar los perfiles de Mbappé (6 goles, no recupera defensivamente), Olise (3 asistencias, creador), Barcola (desborda por carril derecho PAR) y Doué (revulsivo del banco). La IA cruza datos GPS TRACAB y video de Opta para detectar estas vulnerabilidades.</div>
+          <div class="demo-time">⏱ ~40 segundos</div>
+          <div class="demo-action">→ Señalar el mapa de zonas de riesgo en el SVG del campo</div>
+        </div>
+      </div>
+
+      <div class="demo-step" onclick="go('compatibilidad')">
+        <div class="demo-num">3</div>
+        <div class="demo-body">
+          <div class="demo-title">⚡ Compatibilidad — Cruzando datos con Paraguay</div>
+          <div class="demo-desc">La IA cruza vulnerabilidades de Francia con fortalezas de Paraguay: Almirón vs Digne = 78% efectividad. Enciso (ejecutor de balón parado) vs zona central de Maignan = 63%.</div>
+          <div class="demo-time">⏱ ~30 segundos</div>
+          <div class="demo-action">→ Mostrar la matriz de vulnerabilidad y la alineación real en el campo</div>
+        </div>
+      </div>
+
+      <div class="demo-step" onclick="go('simulador')">
+        <div class="demo-num">4</div>
+        <div class="demo-body">
+          <div class="demo-title">🎮 Simulador — Plan A/B/C en segundos</div>
+          <div class="demo-desc">MatchMind simuló 10,000 escenarios y entrega 3 planes. Plan A (4-4-2 + contraataque): 58% prob. Es el mismo que funcionó contra Alemania. El DT elige — MatchMind recomienda.</div>
+          <div class="demo-time">⏱ ~25 segundos</div>
+          <div class="demo-action">→ Hacer clic en Plan A para seleccionarlo (borde verde aparece)</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="demo-step" onclick="go('dikw')">
+        <div class="demo-num">5</div>
+        <div class="demo-body">
+          <div class="demo-title">🧠 DIKW / IA — De datos a sabiduría</div>
+          <div class="demo-desc">Demostrar la pirámide interactiva: clic en cada nivel para ver cómo los datos GPS + Opta (D) se convierten en patrones de juego (I), en conocimiento cruzado (K), y en decisión táctica del DT (W).</div>
+          <div class="demo-time">⏱ ~35 segundos</div>
+          <div class="demo-action">→ Hacer clic en los 4 niveles de la pirámide para expandirlos</div>
+        </div>
+      </div>
+
+      <div class="demo-step" onclick="go('cb1')">
+        <div class="demo-num">6</div>
+        <div class="demo-body">
+          <div class="demo-title">🧊 Cooling Break — El momento crítico</div>
+          <div class="demo-desc">Esta es la feature principal. El árbitro pita el CB. Alfaro tiene 90 segundos. Presionar "Iniciar" — el cronómetro cambia de dorado a naranja a rojo. El briefing ya está listo en pantalla.</div>
+          <div class="demo-time">⏱ ~30 segundos</div>
+          <div class="demo-action">→ Presionar ▶ Iniciar y seleccionar una de las 3 opciones tácticas</div>
+        </div>
+      </div>
+
+      <div class="demo-step" onclick="go('post')">
+        <div class="demo-num">7</div>
+        <div class="demo-body">
+          <div class="demo-title">🏆 Resultado Probado — PAR 1-1 ALE (4-3 pen)</div>
+          <div class="demo-desc">No es una promesa — ya funcionó. MatchMind predijo el gol de Enciso (min 42, cabezazo), el fallo de Tah en penales, y que el partido se iría a tiempos extra. 79% precisión global.</div>
+          <div class="demo-time">⏱ ~35 segundos</div>
+          <div class="demo-action">→ Mostrar el marcador 1-1 y las 6 predicciones correctas con check verde</div>
+        </div>
+      </div>
+
+      <div class="demo-step" onclick="go('landing')">
+        <div class="demo-num">8</div>
+        <div class="demo-body">
+          <div class="demo-title">🎯 Cierre — Call to Action</div>
+          <div class="demo-desc">Volver al inicio. "MatchMind ya clasificó a Paraguay a Octavos. El 4 de julio, contra Francia, Alfaro vuelve a tener 90 segundos. ¿Va a usarlos con o sin IA?"</div>
+          <div class="demo-time">⏱ ~15 segundos</div>
+          <div class="demo-action">→ Señalar el topbar: "PRÓXIMO: vs FRANCIA · 4 JUL"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">📋 Resumen del recorrido — para el presentador</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <span class="badge bg">1. Inicio (30s)</span>
+      <span class="badge bbl">2. Radiografía (40s)</span>
+      <span class="badge bbl">3. Compatibilidad (30s)</span>
+      <span class="badge bbl">4. Simulador (25s)</span>
+      <span class="badge bg">5. DIKW (35s)</span>
+      <span class="badge br">6. Cooling Break (30s)</span>
+      <span class="badge bgrn">7. Resultado (35s)</span>
+      <span class="badge bg">8. Cierre (15s)</span>
+    </div>
+    <div class="sr"><span class="sl">Total estimado</span><span class="sv" style="color:var(--gold);">~3 min 20 segundos</span></div>
+    <div class="sr"><span class="sl">Pantallas demostradas</span><span class="sv" style="color:var(--green);">8 de 11 (mínimo requerido: 10 navegables)</span></div>
+    <div class="sr"><span class="sl">Stakeholder</span><span class="sv">Selección Nacional → DT Gustavo Alfaro (APF Paraguay)</span></div>
+    <div class="sr"><span class="sl">Problema resuelto</span><span class="sv">Decisión táctica en 90 segundos de Cooling Break</span></div>
+    <div class="sr"><span class="sl">DIKW integrado</span><span class="sv" style="color:var(--gold);">✓ Pantalla 5 + pirámide interactiva</span></div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="sc-dashboard" class="sc">
+  <div class="kicker">Dashboard · Preparación Octavos de Final</div>
+  <div class="htitle">🇵🇾 Paraguay <span>vs</span> Francia 🇫🇷 · 4 Jul</div>
+  <div class="al al-b"><span class="al-ico">🎯</span><div class="al-t"><strong>OCTAVOS DE FINAL — Filadelfia · 4 de julio, 2026.</strong> Paraguay eliminó a Alemania en penales (1-1, 4-3) con el gol de Julio Enciso en el 42'. Alfaro prepara el bloque 4-4-2 compacto. Mbappé lleva 6 goles en el torneo. Francia mostró vulnerabilidad en laterales vs Suecia.</div></div>
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="ct">✅ Caso Probado — PAR 1-1 ALE (4-3 pen) · 29 Jun · Boston</div>
+      <div class="tl-item"><div class="tmin">42'</div><div class="tdw"><div class="td gp"></div><div class="tl"></div></div><div class="tc">⚽ <strong>GOL PARAGUAY</strong> — Julio Enciso (cabezazo · centro Galarza desde derecha) · <span class="badge bgrn" style="font-size:10px;">IA PREDIJO</span></div></div>
+      <div class="tl-item"><div class="tmin">54'</div><div class="tdw"><div class="td ga"></div><div class="tl"></div></div><div class="tc">⚽ <strong>GOL ALEMANIA</strong> — Kai Havertz (cabezazo · empate)</div></div>
+      <div class="tl-item"><div class="tmin">67'</div><div class="tdw"><div class="td cb"></div><div class="tl"></div></div><div class="tc">🧊 <strong>COOLING BREAK #2</strong> — Briefing: reforzar el bloque, aguantar hasta penales</div></div>
+      <div class="tl-item"><div class="tmin">ET</div><div class="tdw"><div class="td var"></div><div class="tl"></div></div><div class="tc">🟣 <strong>VAR ANULÓ</strong> gol de Jonathan Tah (falta sobre GK Orlando Gill)</div></div>
+      <div class="tl-item"><div class="tmin">PEN</div><div class="tdw"><div class="td ga"></div><div class="tl"></div></div><div class="tc">⚽ <strong>TAH FALLA</strong> (ALE) — Disparo sobre el larguero</div></div>
+      <div class="tl-item"><div class="tmin">PEN</div><div class="tdw"><div class="td gp"></div></div><div class="tc">⚽ <strong>CANALE DEFINE</strong> · Paraguay 4-3 · ¡CLASIFICADO! 🎉</div></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ct">🚨 Alertas Clave — Francia (favorita 73% casas)</div>
+        <div class="vc"><div class="vt">⚡ Mbappé + Olise + Barcola — Tridente explosivo</div><div class="vd">Mbappé (6 goles), Olise (3 asistencias) y Barcola (velocidad punta). El trío más peligroso del torneo. Requiere concentración absoluta de los 4 defensas.</div></div>
+        <div class="vc"><div class="vt">🎨 Michael Olise — Creador de juego #1</div><div class="vd">3 asistencias. Visión de juego excepcional, puede habilitar a Mbappé o a Barcola en el mano a mano. Cubas debe estar cerca.</div></div>
+        <div class="vc med"><div class="vt">🏃 Bradley Barcola — Velocidad en el carril izquierdo</div><div class="vd">Extremo zurdo de PSG. Enfrenta a Cáceres (RB de Paraguay). Desborda en velocidad y busca el 1v1. Misión: Cáceres no puede subir.</div></div>
+        <div class="vc lo"><div class="vt">💡 Vulnerabilidad — Espacios en transición</div><div class="vd">Cuando Francia presiona en bloque alto, deja 30-40m de espacio. Almirón + Enciso activados en 3 pases = chance de gol. Plan A de MatchMind.</div></div>
+      </div>
+      <div class="card">
+        <div class="ct">📊 Francia en el Mundial 2026</div>
+        <div class="sr"><span class="sl">Goles totales en el torneo</span><span class="sv" style="color:var(--red2);">13 goles (4 partidos)</span></div>
+        <div class="sr"><span class="sl">Goles de Mbappé</span><span class="sv" style="color:var(--red2);">6 (máximo goleador)</span></div>
+        <div class="sr"><span class="sl">Asistencias de Olise</span><span class="sv" style="color:var(--orange);">3 (líder del torneo)</span></div>
+        <div class="sr"><span class="sl">Goles de Barcola</span><span class="sv" style="color:var(--orange);">2 + 1 asistencia</span></div>
+        <div class="sr"><span class="sl">Posesión promedio Francia</span><span class="sv" style="color:var(--red2);">63% por partido</span></div>
+        <div class="sr"><span class="sl">Pronóstico casas de apuestas</span><span class="sv" style="color:var(--red2);">Francia 73% favorita</span></div>
+        <div class="sr"><span class="sl">Ventaja táctica MatchMind</span><span class="sv" style="color:var(--green);">+23% vs análisis manual</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RADIOGRAFÍA ══ -->
+<div id="sc-radiografia" class="sc">
+  <div class="kicker">Dimensión 1 · vs Francia</div>
+  <div class="htitle">🔍 Radiografía del <span>Rival — Francia</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;"><span class="badge bbl">🇫🇷 Francia · #2 FIFA · 73% favorita</span><span class="badge bg">Opta · StatsBomb · TRACAB GPS</span><span class="badge br">13 goles · 4 partidos</span><span class="badge bor">Mbappé 6 goles</span></div>
+
+  <!-- Campo táctico Francia - Amenazas por zona -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="ct">🗺️ Mapa Táctico Francia — Amenazas por Zona vs Paraguay</div>
+    <svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;background:linear-gradient(180deg,#071a07,#0a2e0a,#071a07);border-radius:10px;display:block;">
+      <!-- Campo completo -->
+      <rect x="12" y="12" width="676" height="236" fill="none" stroke="#1a5c1a" stroke-width="2" rx="5"/>
+      <!-- Línea central -->
+      <line x1="350" y1="12" x2="350" y2="248" stroke="#1a5c1a" stroke-width="1" opacity=".6"/>
+      <circle cx="350" cy="130" r="30" fill="none" stroke="#1a5c1a" stroke-width="1" opacity=".5"/>
+      <!-- Área penal izq (Paraguay) -->
+      <rect x="12" y="67" width="65" height="126" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
+      <rect x="12" y="97" width="22" height="66" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/>
+      <!-- Área penal der (Francia) -->
+      <rect x="623" y="67" width="65" height="126" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
+      <rect x="666" y="97" width="22" height="66" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/>
+      <!-- Semicírculo área -->
+      <path d="M 623 97 A 30 30 0 0 0 623 163" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/>
+
+      <!-- Mbappé - centro-derecha Francia -->
+      <circle cx="590" cy="130" r="18" fill="rgba(196,28,48,.5)" stroke="#e02040" stroke-width="2"/>
+      <text x="590" y="127" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">MBAPPÉ</text>
+      <text x="590" y="138" text-anchor="middle" fill="#ffaaaa" font-size="8">6 ⚽ · #1</text>
+
+      <!-- Olise - mediapunta -->
+      <circle cx="500" cy="100" r="16" fill="rgba(196,28,48,.4)" stroke="#e02040" stroke-width="1.5"/>
+      <text x="500" y="97" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">OLISE</text>
+      <text x="500" y="107" text-anchor="middle" fill="#ffaaaa" font-size="7">3 ast · creador</text>
+
+      <!-- Barcola - extremo izq -->
+      <circle cx="560" cy="55" r="15" fill="rgba(196,28,48,.35)" stroke="#ff4466" stroke-width="1.5"/>
+      <text x="560" y="52" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">BARCOLA</text>
+      <text x="560" y="62" text-anchor="middle" fill="#ffaaaa" font-size="7">veloc. derecha</text>
+
+      <!-- Doué - extremo der alternativo -->
+      <circle cx="555" cy="205" r="14" fill="rgba(255,100,0,.35)" stroke="#ff8800" stroke-width="1.5" stroke-dasharray="4,2"/>
+      <text x="555" y="202" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">DOUÉ</text>
+      <text x="555" y="212" text-anchor="middle" fill="#ffcc88" font-size="7">joven · peligroso</text>
+
+      <!-- Tchouaméni - mediocampo -->
+      <circle cx="430" cy="130" r="14" fill="rgba(255,136,0,.3)" stroke="#ff8800" stroke-width="1.5"/>
+      <text x="430" y="127" text-anchor="middle" fill="#fff" font-size="8" font-weight="bold">TCHOUAM.</text>
+      <text x="430" y="137" text-anchor="middle" fill="#ffcc88" font-size="7">neutralizar</text>
+
+      <!-- Koundé - RB, oportunidad para Enciso -->
+      <circle cx="640" cy="75" r="13" fill="rgba(240,192,64,.25)" stroke="#f0c040" stroke-width="1.5" stroke-dasharray="3,2"/>
+      <text x="640" y="72" text-anchor="middle" fill="#f0c040" font-size="8" font-weight="bold">KOUNDÉ</text>
+      <text x="640" y="82" text-anchor="middle" fill="#f0c040" font-size="7">zona Enciso</text>
+
+      <!-- Digne - LB oportunidad Almirón -->
+      <circle cx="640" cy="185" r="13" fill="rgba(240,192,64,.25)" stroke="#f0c040" stroke-width="1.5" stroke-dasharray="3,2"/>
+      <text x="640" y="182" text-anchor="middle" fill="#f0c040" font-size="8" font-weight="bold">DIGNE</text>
+      <text x="640" y="192" text-anchor="middle" fill="#f0c040" font-size="7">zona Almirón</text>
+
+      <!-- PAR defensive block -->
+      <rect x="60" y="60" width="200" height="140" fill="rgba(0,100,200,.06)" stroke="rgba(50,120,255,.3)" stroke-width="1" stroke-dasharray="4,3" rx="4"/>
+      <text x="160" y="136" text-anchor="middle" fill="rgba(100,180,255,.6)" font-size="9" font-weight="bold">BLOQUE PAR</text>
+      <text x="160" y="147" text-anchor="middle" fill="rgba(100,180,255,.5)" font-size="8">4-4-2 defensivo</text>
+
+      <!-- Flecha contraataque -->
+      <defs><marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#00cc66"/></marker></defs>
+      <path d="M 260 130 Q 380 95 500 130" fill="none" stroke="#00cc66" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#arr)" opacity=".7"/>
+      <text x="380" y="105" text-anchor="middle" fill="#00cc66" font-size="9" font-weight="bold">CONTRAATAQUE PAR</text>
+
+      <!-- Labels equipo -->
+      <text x="70" y="30" fill="rgba(255,255,255,.5)" font-size="10" font-weight="bold">🇵🇾 PARAGUAY</text>
+      <text x="580" y="30" fill="rgba(255,255,255,.5)" font-size="10" font-weight="bold">🇫🇷 FRANCIA</text>
+
+      <!-- Leyenda -->
+      <circle cx="25" cy="252" r="5" fill="rgba(196,28,48,.6)" stroke="#e02040" stroke-width="1"/>
+      <text x="35" y="255" fill="rgba(255,255,255,.5)" font-size="8">Amenaza</text>
+      <circle cx="95" cy="252" r="5" fill="rgba(240,192,64,.4)" stroke="#f0c040" stroke-width="1"/>
+      <text x="105" y="255" fill="rgba(255,255,255,.5)" font-size="8">Explotar</text>
+      <circle cx="155" cy="252" r="5" fill="rgba(255,136,0,.3)" stroke="#ff8800" stroke-width="1"/>
+      <text x="165" y="255" fill="rgba(255,255,255,.5)" font-size="8">Neutralizar</text>
+    </svg>
+  </div>
+
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="ct">🔴 Amenazas Ofensivas Francia — Top 4</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="pc"><div class="pn" style="background:var(--red-dim);border-color:var(--red);color:var(--red2);">10</div><div class="pi"><div class="pm">Kylian Mbappé <span class="badge br" style="float:right;font-size:10px;">AMENAZA #1</span></div><div class="pp">Delantero centro · Real Madrid</div><div class="pa" style="color:var(--red2);">⚠ 6 goles. Velocidad 36km/h. NO recupera — el espacio detrás es para Almirón. Cáceres no puede dejarle correr en espalda.</div><div class="bw"><div class="bf br-fill" style="width:93%;"></div></div></div></div>
+        <div class="pc"><div class="pn" style="background:var(--red-dim);border-color:var(--red);color:var(--red2);">7</div><div class="pi"><div class="pm">Michael Olise <span class="badge br" style="float:right;font-size:10px;">AMENAZA #2</span></div><div class="pp">Mediapunta / Extremo der. · Bayern Munich</div><div class="pa" style="color:var(--red2);">⚠ 3 asistencias — el creador de París. Visión de juego elite. Habilita a Mbappé en los espacios. Bobadilla debe seguirle.</div><div class="bw"><div class="bf br-fill" style="width:82%;"></div></div></div></div>
+        <div class="pc"><div class="pn" style="background:var(--red-dim);border-color:var(--red);color:var(--red2);">11</div><div class="pi"><div class="pm">Bradley Barcola <span class="badge br" style="float:right;font-size:10px;">AMENAZA #3</span></div><div class="pp">Extremo izquierdo · PSG</div><div class="pa" style="color:var(--red2);">⚠ 2 goles + 1 asistencia. Desborde por el carril derecho de Paraguay (Cáceres). Prefiere 1v1 y el centro raso al 2do palo.</div><div class="bw"><div class="bf br-fill" style="width:75%;"></div></div></div></div>
+        <div class="pc"><div class="pn" style="background:rgba(255,80,0,.2);border-color:var(--orange);color:var(--orange);">18</div><div class="pi"><div class="pm">Désiré Doué <span class="badge bor" style="float:right;font-size:10px;">OJO · REVULSIVO</span></div><div class="pp">Extremo / Atacante · PSG</div><div class="pa" style="color:var(--orange);">Talento 22 años. Puede entrar desde el banco y desequilibrar en el segundo tiempo cuando los defensas están cansados. Alta amenaza como sustituto.</div><div class="bw"><div class="bf bg-fill" style="width:68%;"></div></div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ct">🟠 Mediocampo — Neutralizar o Aprovechar</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="pc"><div class="pn" style="background:rgba(255,136,0,.2);border-color:var(--orange);color:var(--orange);">8</div><div class="pi"><div class="pm">Aurélien Tchouaméni <span class="badge bor" style="float:right;font-size:10px;">NEUTRALIZAR</span></div><div class="pp">MC defensivo · Real Madrid</div><div class="pa" style="color:var(--orange);">Cerebro del circuito. Misión Cubas: presionarlo los primeros 25 min para romper la salida de Francia. Si pierde ritmo, Francia juega sin GPS.</div></div></div>
+          <div class="pc"><div class="pn" style="background:rgba(240,192,64,.15);border-color:var(--gold2);color:var(--gold);">22</div><div class="pi"><div class="pm">Lucas Digne <span class="badge bg" style="float:right;font-size:10px;">EXPLOTAR</span></div><div class="pp">Lateral izquierdo · Aston Villa</div><div class="pa" style="color:var(--gold);">Sube constantemente, deja el carril para Almirón. Misión: Galarza da el pase y Almirón corre el espacio libre.</div></div></div>
+          <div class="pc"><div class="pn" style="background:rgba(240,192,64,.15);border-color:var(--gold2);color:var(--gold);">5</div><div class="pi"><div class="pm">Jules Koundé <span class="badge bg" style="float:right;font-size:10px;">ANALIZAR</span></div><div class="pp">Lateral derecho · Barcelona</div><div class="pa" style="color:var(--gold);">Sólido pero defensivo. Enciso puede provocar faltas peligrosas en esa zona. Tarjeta amarilla acumulada.</div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">📋 Alineación Real Francia — 4-2-3-1</div>
+        <div style="display:flex;flex-direction:column;gap:5px;align-items:center;font-size:12px;">
+          <div style="display:flex;gap:6px;"><span class="badge bbl">Maignan</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;"><span class="badge bbl">Koundé ⚠</span><span class="badge bbl">Upamecano</span><span class="badge bbl">Saliba</span><span class="badge bg">Digne ⚡</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;"><span class="badge bor">Tchouaméni ⊗</span><span class="badge bbl">Rabiot</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;"><span class="badge br">Barcola ⚠</span><span class="badge br">Olise ★★</span><span class="badge bbl">Dembélé</span></div>
+          <div style="display:flex;gap:6px;"><span class="badge br">Mbappé ⚠⚠ (6 ⚽)</span></div>
+          <div style="margin-top:6px;font-size:10px;color:var(--dim);">Banco: Doué · Camavinga · Giroud</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ COMPATIBILIDAD ══ -->
+<div id="sc-compatibilidad" class="sc">
+  <div class="kicker">Dimensión 2 · vs Francia</div>
+  <div class="htitle">⚡ Compatibilidad <span>Táctica</span></div>
+  <div class="al al-g"><span class="al-ico">🤖</span><div class="al-t"><strong>IA cruzó datos GPS TRACAB + estadísticas Opta de los 4 partidos de Francia con el perfil de Paraguay.</strong> Resultado: 5 matchups clave donde Alfaro puede hacer daño aunque Francia sea favorita 73%. Almirón en contraataque y Enciso en pelota parada son las armas principales.</div></div>
+
+  <!-- Matriz de duelos individuales -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="ct">⚔️ Duelos Clave — IA asigna probabilidad de éxito para Paraguay</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--green);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:700;">Almirón 🇵🇾 → Espacio Digne</span><span class="badge bgrn">74%</span></div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Velocidad 31km/h vs LB que sube. Galarza da el pase en profundidad. Escenario de contraataque.</div>
+        <div class="bw"><div class="bf bn-fill" style="width:74%;"></div></div>
+      </div>
+      <div style="background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--green);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:700;">Enciso 🇵🇾 → Tiro Libre vs Maignan</span><span class="badge bgrn">61%</span></div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Zona 25-28m central. Maignan tiene punto ciego en zona alta. Enciso ya demostró vs ALE.</div>
+        <div class="bw"><div class="bf bn-fill" style="width:61%;"></div></div>
+      </div>
+      <div style="background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--orange);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:700;">Cubas 🇵🇾 → Pressing Tchouaméni</span><span class="badge bor">56%</span></div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Si Cubas le sigue los primeros 25 min, Francia no tiene salida limpia. Tchouaméni pierde bajo presión.</div>
+        <div class="bw"><div class="bf bg-fill" style="width:56%;"></div></div>
+      </div>
+      <div style="background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--orange);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:700;">Cáceres 🇵🇾 vs Barcola 🇫🇷</span><span class="badge bor">48%</span></div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Barcola gana el 54% de los 1v1. Cáceres no puede subir y debe acompañarse de Bobadilla en coberturas.</div>
+        <div class="bw"><div class="bf bg-fill" style="width:48%;"></div></div>
+      </div>
+      <div style="background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:700;">Gómez-Canale 🇵🇾 vs Mbappé 🇫🇷</span><span class="badge bg">43%</span></div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Doble marcación cuando Mbappé recibe de cara. No dejarlo arrancar en espalda — ahí es imbatible.</div>
+        <div class="bw"><div class="bf bg-fill" style="width:43%;"></div></div>
+      </div>
+      <div style="background:var(--card2);border-radius:8px;padding:14px;border:1px solid var(--green);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:700;">Canale + Gill 🇵🇾 → Penales</span><span class="badge bgrn">58%</span></div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">Caso probado vs Alemania. Canale anotó el 4-3. Gill detuvo. En penales, Paraguay tiene ventaja psicológica.</div>
+        <div class="bw"><div class="bf bn-fill" style="width:58%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="ct">🇵🇾 Roles Individuales — Alineación Paraguay</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div class="pc"><div class="pn" style="background:var(--green-dim);border-color:var(--green);color:var(--green);">7</div><div class="pi"><div class="pm">Miguel Almirón <span class="badge bgrn" style="float:right;font-size:10px;">★ ARMA #1</span></div><div class="pp">Extremo der. · Atlanta United</div><div class="pa" style="color:var(--green);">El contraataque empieza por él. Velocidad 31km/h. Explota cuando Digne sube y Mbappé no recupera.</div></div></div>
+        <div class="pc"><div class="pn" style="background:var(--green-dim);border-color:var(--green);color:var(--green);">10</div><div class="pi"><div class="pm">Julio Enciso <span class="badge bgrn" style="float:right;font-size:10px;">★ ARMA #2</span></div><div class="pp">Extremo izq. · Strasbourg</div><div class="pa" style="color:var(--green);">Gol vs ALE min 42 (cabezazo). Ejecutor de balón parado. Provoca faltas en zona de Koundé.</div></div></div>
+        <div class="pc"><div class="pn">5</div><div class="pi"><div class="pm">Andrés Cubas <span class="badge bg" style="float:right;font-size:10px;">OBRERO</span></div><div class="pp">MC defensivo · Vancouver</div><div class="pa" style="color:var(--gold);">Misión #1: perseguir a Tchouaméni los primeros 25 min. Misión #2: recuperar rápido para las transiciones.</div></div></div>
+        <div class="pc"><div class="pn">22</div><div class="pi"><div class="pm">José M. Canale <span class="badge bgrn" style="float:right;font-size:10px;">HÉROE</span></div><div class="pp">Defensa Central · Lanús</div><div class="pa" style="color:var(--green);">Definió el 4-3 vs Alemania. Frialdad máxima en penales. Marcará a Mbappé junto a Gómez.</div></div></div>
+      </div>
+    </div>
+  <div class="card">
+    <div class="ct">🏟️ Alineación Real Paraguay vs Francia — 4-4-2</div>
+    <div class="field" style="max-width:460px;margin:0 auto;">
+      <div class="fr"><div class="fp"><div class="fc fp-g">GK</div><div class="fn">O. Gill</div></div></div>
+      <div class="fr"><div class="fp"><div class="fc fp-p">2</div><div class="fn">Cáceres</div></div><div class="fp"><div class="fc fp-p">3</div><div class="fn">G. Gómez</div></div><div class="fp"><div class="fc fp-p">22</div><div class="fn">Canale ⚡</div></div><div class="fp"><div class="fc fp-p">4</div><div class="fn">J. Alonso</div></div></div>
+      <div class="fr"><div class="fp"><div class="fc fp-s">7</div><div class="fn" style="color:var(--green);">Almirón ★</div></div><div class="fp"><div class="fc fp-p">8</div><div class="fn">Bobadilla</div></div><div class="fp"><div class="fc fp-p">5</div><div class="fn">Cubas</div></div><div class="fp"><div class="fc fp-p">18</div><div class="fn">Galarza</div></div></div>
+      <div class="fr"><div class="fp"><div class="fc fp-s">10</div><div class="fn" style="color:var(--green);">Enciso ★</div></div><div class="fp"><div class="fc fp-p">9</div><div class="fn">Ávalos</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SIMULADOR ══ -->
+<div id="sc-simulador" class="sc">
+  <div class="kicker">Dimensión 3 · Pre-Partido vs Francia</div>
+  <div class="htitle">🎮 Simulador <span>Pre-Partido</span></div>
+  <div class="al al-r"><span class="al-ico">⚠️</span><div class="al-t"><strong>Francia es amplia favorita (73% casas de apuestas).</strong> MatchMind no ignora eso — lo convierte en ventaja táctica. El análisis de datos GPS TRACAB + Opta de los partidos de Francia revela 3 ventanas reales donde Paraguay puede hacer daño.</div></div>
+
+  <div class="g3" style="margin-bottom:16px;">
+    <div class="oc sel" onclick="selectPlan(this)">
+      <div class="oico">🛡️</div><div class="on-l">Plan A · Recomendado IA</div>
+      <div class="ot">Bloque 4-4-2 Compacto + Golpe en Transición</div>
+      <div class="od">Cubas presiona a Tchouaméni. Robar y activar a Almirón/Enciso en 3 pases. Mismo sistema que funcionó vs Alemania. Penales como escenario B.</div>
+      <div class="oprob">📈 42% clasificar (victoria o prórroga)</div>
+    </div>
+    <div class="oc" onclick="selectPlan(this)">
+      <div class="oico">⚽</div><div class="on-l">Plan B</div>
+      <div class="ot">Pressing Medio + Pelota Parada</div>
+      <div class="od">Forzar errores en la salida de Tchouaméni-Rabiot. Provocar faltas en zona Enciso 25-28m. Olise y Barcola se molestan bajo pressing.</div>
+      <div class="oprob">📊 33% clasificar (victoria o prórroga)</div>
+    </div>
+    <div class="oc" onclick="selectPlan(this)">
+      <div class="oico">🔒</div><div class="on-l">Plan C</div>
+      <div class="ot">Ultra-defensivo + Penales</div>
+      <div class="od">5-4-1 desde el minuto 1. Neutralizar a Mbappé con doble marcación. Ir directamente a penales donde Gill y Canale ya probaron vs Alemania.</div>
+      <div class="oprob">📉 28% clasificar (solo penales)</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ct">📊 Simulación IA — 10,000 escenarios · Francia favorita</div>
+      <div style="margin-bottom:10px;">
+        <div class="sr"><span class="sl">🇫🇷 Francia gana en 90 min</span><span class="sv" style="color:var(--red2);font-size:16px;">52%</span></div>
+        <div class="bw" style="height:8px;"><div class="bf br-fill" style="width:52%;"></div></div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <div class="sr"><span class="sl">⚖️ Empate → prórroga / penales</span><span class="sv" style="color:var(--gold);font-size:16px;">30%</span></div>
+        <div class="bw" style="height:8px;"><div class="bf bg-fill" style="width:30%;"></div></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div class="sr"><span class="sl">🇵🇾 Paraguay gana en 90 min</span><span class="sv" style="color:var(--green);font-size:16px;">18%</span></div>
+        <div class="bw" style="height:8px;"><div class="bf bn-fill" style="width:18%;"></div></div>
+      </div>
+      <div class="al al-n" style="margin-bottom:0;"><span class="al-ico">🎯</span><div class="al-t"><strong>Si va a penales (30% probable):</strong> Canale ya demostró vs Alemania. Gill paró 1 de 3 intentos. En ese escenario, PAR tiene <strong>58% de ganar en penales</strong>.</div></div>
+    </div>
+    <div class="card">
+      <div class="ct">🔑 Ventanas de Oportunidad para Paraguay</div>
+      <div class="vc lo" style="margin-bottom:8px;"><div class="vt">⚡ Min 1-20 — Pressing Cubas vs Tchouaméni</div><div class="vd">Antes que Francia tome control. Desestabilizar la salida del juego mientras el estadio aún no los empuja.</div></div>
+      <div class="vc lo" style="margin-bottom:8px;"><div class="vt">🏃 Transición — Almirón vs espacio de Digne</div><div class="vd">Cada vez que Barcola sube, Digne sube con él. Galarza da el pase de ruptura, Almirón corre.</div></div>
+      <div class="vc lo" style="margin-bottom:8px;"><div class="vt">⚽ Pelota parada — Enciso zona Koundé</div><div class="vd">Koundé con amarilla acumulada. Provocar falta a 25m. Enciso ya hizo el cabezazo vs ALE.</div></div>
+      <div class="vc lo"><div class="vt">🥅 Penales — La carta probada</div><div class="vd">Canale (definió 4-3 vs ALE) + Gill = la mayor arma oculta de Paraguay en el torneo.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DIKW ══ -->
+<div id="sc-dikw" class="sc">
+  <div class="kicker">Magia Subyacente · Marco BITS</div>
+  <div class="htitle">🧠 DIKW + IA — De Datos a <span>Sabiduría</span></div>
+  <div class="al al-g"><span class="al-ico">📚</span><div class="al-t"><strong>La IA acelera cada nivel, pero la decisión final es siempre del DT Gustavo Alfaro.</strong> MatchMind integra datos GPS (TRACAB), estadísticas (Opta) y video (Computer Vision) para producir un briefing táctico en menos de 30 segundos.</div></div>
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="ct">🔺 Pirámide DIKW — Clic para expandir</div>
+      <div style="display:flex;flex-direction:column;">
+        <div class="pl" onclick="togglePyr(this)"><span class="pl-ico">💡</span><div style="flex:1;"><div class="pl-t">W — Sabiduría (Wisdom)</div><div class="pl-s">Decisión táctica final del DT Alfaro en el Cooling Break</div><div class="pl-ex"><strong>Ejemplo real (CB#2 min 67 vs Alemania):</strong> Alfaro recibió el briefing: "Reforzar el bloque, aguantar hasta penales." → Paraguay resistió, VAR anuló el gol de Tah en ET, y Canale definió el 4-3.</div></div><span class="ai-b">HUMANO</span></div>
+        <div class="pl" onclick="togglePyr(this)"><span class="pl-ico">🔗</span><div style="flex:1;"><div class="pl-t">K — Conocimiento (Knowledge)</div><div class="pl-s">Cruza vulnerabilidades del rival con fortalezas propias</div><div class="pl-ex"><strong>Ejemplo vs Francia:</strong> Almirón (31km/h) + Digne sube constantemente = <strong style="color:var(--green);">74% efectividad en transición.</strong> Enciso + zona ciega Maignan = 63% tiro libre. Cubas presiona a Olise = rompe la cadena creativa francesa. Sistema genera Plan A, B y C en &lt;15 segundos.</div></div><span class="ai-b">IA</span></div>
+        <div class="pl" onclick="togglePyr(this)"><span class="pl-ico">📊</span><div style="flex:1;"><div class="pl-t">I — Información (Information)</div><div class="pl-s">Patrones detectados: ritmo, zonas, jugadores en riesgo</div><div class="pl-ex"><strong>Ejemplo real:</strong> Mbappé no recupera defensivamente (6 goles, 0 intercepciones). Olise crea más cuando Tchouaméni tiene espacio — neutralizar a uno bloquea al otro. Barcola pierde el 44% de los duelos físicos defensivos. Francia tiene 5 córners por partido = 1.4 goles de pelota parada.</div></div><span class="ai-b">IA</span></div>
+        <div class="pl" onclick="togglePyr(this)"><span class="pl-ico">🗄️</span><div style="flex:1;"><div class="pl-t">D — Datos (Data)</div><div class="pl-s">GPS · video · estadísticas de evento · scouting</div><div class="pl-ex"><strong>Fuentes reales:</strong> TRACAB (~25 fps de posición por jugador por partido) + Opta (~3.000 eventos estructurados por partido) + StatsBomb (análisis profundo de presión y transiciones). 4 partidos de Francia en el Mundial 2026 + histórico de temporadas previas. Latencia del pipeline: &lt;30 segundos.</div></div><span class="ai-b">BIG DATA</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">🌐 Big Data — Las 4V en MatchMind</div>
+      <div style="display:flex;flex-direction:column;gap:11px;">
+        <div style="background:var(--card2);border-radius:8px;padding:13px;border-left:3px solid var(--gold);"><div style="font-size:16px;font-weight:900;color:var(--gold);margin-bottom:3px;">📦 Volumen</div><div style="font-size:12px;color:var(--text2);line-height:1.5;"><strong>~3.2M puntos GPS por partido</strong> (TRACAB, 25fps × 22 jugadores × 90min) + ~3.000 eventos Opta por partido · 48 selecciones · múltiples temporadas.</div></div>
+        <div style="background:var(--card2);border-radius:8px;padding:13px;border-left:3px solid var(--gold);"><div style="font-size:16px;font-weight:900;color:var(--gold);margin-bottom:3px;">🎨 Variedad</div><div style="font-size:12px;color:var(--text2);line-height:1.5;">Video (no estructurado) + GPS (estructurado) + scouting textual multilingüe.</div></div>
+        <div style="background:var(--card2);border-radius:8px;padding:13px;border-left:3px solid var(--gold);"><div style="font-size:16px;font-weight:900;color:var(--gold);margin-bottom:3px;">⚡ Velocidad</div><div style="font-size:12px;color:var(--text2);line-height:1.5;">Latencia <strong>&lt;30 segundos.</strong> El briefing está listo antes de que pite el árbitro.</div></div>
+        <div style="background:var(--card2);border-radius:8px;padding:13px;border-left:3px solid var(--gold);"><div style="font-size:16px;font-weight:900;color:var(--gold);margin-bottom:3px;">✅ Veracidad</div><div style="font-size:12px;color:var(--text2);line-height:1.5;">Triple validación: <strong>TRACAB + Opta + StatsBomb.</strong> SLA 99.9%.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CB1 ══ -->
+<div id="sc-cb1" class="sc">
+  <div class="kicker">Dimensión 4 · Min ~22 · vs Francia</div>
+  <div class="htitle">🧊 Cooling Break <span>#1</span></div>
+  <div class="al al-r"><span class="al-ico">⏱️</span><div class="al-t"><strong>COOLING BREAK #1 — ACTIVADO · Min ~22.</strong> Paraguay 0-0 vs Francia. El bloque aguanta. Mbappé sin remates, Olise busca los espacios, Barcola presionó a Cáceres 4 veces. <strong>90 segundos para ajustar.</strong></div></div>
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card" style="text-align:center;">
+      <div class="ct">⏱ Contador — Cooling Break #1</div>
+      <div class="trw">
+        <div class="tr">
+          <svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle id="r1" cx="80" cy="80" r="70" fill="none" stroke="#f0c040" stroke-width="10" stroke-dasharray="439.82" stroke-dashoffset="0" stroke-linecap="round"/></svg>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;"><div id="n1" style="font-size:42px;font-weight:900;color:var(--gold);">90</div><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;">segundos</div></div>
+        </div>
+        <div class="tbr"><button class="btn btg" onclick="startCB(1)">▶ Iniciar</button><button class="btn bto" onclick="resetCB(1)">↺ Reset</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">📋 Briefing IA — CB #1 · Min 22</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div style="background:var(--card2);border-radius:6px;padding:10px;border-left:3px solid var(--green);"><div style="font-size:11px;font-weight:700;color:var(--green);">✓ Lo que funciona</div><div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;">Bloque 4-4-2 sólido. Mbappé sin remates. Cubas siguió a Tchouaméni en 3 jugadas.</div></div>
+        <div style="background:var(--card2);border-radius:6px;padding:10px;border-left:3px solid var(--red);"><div style="font-size:11px;font-weight:700;color:var(--red2);">⚠ Ajustar</div><div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;">Barcola gana 1v1 vs Cáceres (4x). Olise encuentra espacio entre líneas. Doblar la marca.</div></div>
+      </div>
+      <div class="g3">
+        <div class="oc sel" onclick="selectOption(this)"><div class="on-l">Opción 1 · Recomendada</div><div class="oico">⚡</div><div class="ot">Mantener Bloque + Contraataque</div><div class="od">Cubas presiona a Olise cuando recibe de espaldas. Almirón espera el pase de ruptura de Galarza.</div><div class="oprob">✓ 68% efectividad</div></div>
+        <div class="oc" onclick="selectOption(this)"><div class="on-l">Opción 2</div><div class="oico">🎯</div><div class="ot">Provocar Falta — Zona Enciso</div><div class="od">Enciso busca falta en zona central. Koundé con amarilla acumulada. Tiro libre = 63% gol.</div><div class="oprob">◑ 55% efectividad</div></div>
+        <div class="oc" onclick="selectOption(this)"><div class="on-l">Opción 3</div><div class="oico">🛡️</div><div class="ot">Reforzar el Carril Barcola</div><div class="od">Bobadilla baja a cubrir a Cáceres. Doble marca en Barcola. Sacrificar algo de ataque.</div><div class="oprob">◑ 52% efectividad</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CB2 ══ -->
+<div id="sc-cb2" class="sc">
+  <div class="kicker">Dimensión 4 · Min ~67 · vs Francia</div>
+  <div class="htitle">🧊 Cooling Break <span>#2</span></div>
+  <div class="al al-r"><span class="al-ico">🔥</span><div class="al-t"><strong>COOLING BREAK #2 — Min ~67. Paraguay 0-1 · Mbappé anotó en el 58'.</strong> Francia presiona con Doué entrando por Barcola. Tchouaméni controla el mediocampo. <strong>23 minutos para empatar o ir a penales con toda la presión.</strong></div></div>
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card" style="text-align:center;">
+      <div class="ct">⏱ Contador — Cooling Break #2</div>
+      <div class="trw">
+        <div class="tr">
+          <svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle id="r2" cx="80" cy="80" r="70" fill="none" stroke="#f0c040" stroke-width="10" stroke-dasharray="439.82" stroke-dashoffset="0" stroke-linecap="round"/></svg>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;"><div id="n2" style="font-size:42px;font-weight:900;color:var(--gold);">90</div><div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;">segundos</div></div>
+        </div>
+        <div class="tbr"><button class="btn btg" onclick="startCB(2)">▶ Iniciar</button><button class="btn bto" onclick="resetCB(2)">↺ Reset</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">📋 Briefing IA — CB #2 · Min 67 · PAR 0-1 FRA</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <div style="background:var(--card2);border-radius:6px;padding:10px;border-left:3px solid var(--red);"><div style="font-size:11px;font-weight:700;color:var(--red2);">🔴 Situación crítica</div><div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;">Mbappé gol min 58. Doué entró (fresco, peligroso). Francia tiene 67% posesión. Hay que tomar una decisión ahora.</div></div>
+        <div style="background:var(--card2);border-radius:6px;padding:10px;border-left:3px solid var(--gold);"><div style="font-size:11px;font-weight:700;color:var(--gold);">💡 La ventana existe</div><div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;">Francia baja la guardia cuando cree que ganó. Upamecano comete errores bajo presión. Enciso tiene una falta pendiente.</div></div>
+      </div>
+      <div class="g3">
+        <div class="oc sel" onclick="selectOption(this)"><div class="on-l">Opción 1 · Recomendada</div><div class="oico">🎯</div><div class="ot">Presión + Empate + Penales</div><div class="od">Subir a Almirón. Provocar falta Enciso. Si empatan, Canale y Gill ya son héroes. Probado vs Alemania.</div><div class="oprob">✓ 61% clasificar</div></div>
+        <div class="oc" onclick="selectOption(this)"><div class="on-l">Opción 2</div><div class="oico">🛡️</div><div class="ot">Defender 0-1 + Contragolpe Final</div><div class="od">Aguantar el 0-1 los primeros 15 min. Cuando Francia baje la guardia, Almirón o Ávalos al espacio. 2-1 posible.</div><div class="oprob">◑ 48% clasificar</div></div>
+        <div class="oc" onclick="selectOption(this)"><div class="on-l">Opción 3</div><div class="oico">🔄</div><div class="ot">Cambio táctico — 3 atacantes</div><div class="od">Sacar defensa, meter Ávalos+Bobadilla. 3-4-3 de alto riesgo. Doué y Mbappé pueden hacer daño pero hay que intentarlo.</div><div class="oprob">◑ 38% clasificar</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PELOTA PARADA ══ -->
+<div id="sc-pelota" class="sc">
+  <div class="kicker">Análisis Complementario · vs Francia</div>
+  <div class="htitle">⚽ Pelota Parada — <span>Arma Táctica PAR</span></div>
+  <div class="al al-g"><span class="al-ico">📊</span><div class="al-t"><strong>Paraguay en el Mundial 2026: 7.8 faltas recibidas/partido — la más alta del grupo.</strong> Enciso ya convirtió con cabeza vs Alemania (min 42). Francia concede 1 gol de pelota parada cada 2.3 partidos en promedio.</div></div>
+
+  <!-- Mapa completo pelota parada -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="ct">🗺️ Mapa Ofensivo — Zonas de Pelota Parada vs Portería Maignan</div>
+    <svg viewBox="0 0 680 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;background:linear-gradient(180deg,#071a07,#0a2e0a);border-radius:10px;display:block;">
+      <defs>
+        <marker id="a1" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0, 7 2.5, 0 5" fill="#f0c040"/></marker>
+        <marker id="a2" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0, 7 2.5, 0 5" fill="#00cc66"/></marker>
+        <marker id="a3" markerWidth="7" markerHeight="5" refX="7" refY="2.5" orient="auto"><polygon points="0 0, 7 2.5, 0 5" fill="#ff8800"/></marker>
+      </defs>
+
+      <!-- Borde campo -->
+      <rect x="10" y="10" width="660" height="360" fill="none" stroke="#2a5c2a" stroke-width="2" rx="6"/>
+      <!-- Línea central -->
+      <line x1="340" y1="10" x2="340" y2="370" stroke="#1a5c1a" stroke-width="1" opacity=".5"/>
+
+      <!-- PORTERÍA FRANCESA (lado derecho) -->
+      <!-- Área grande -->
+      <rect x="560" y="80" width="110" height="220" fill="rgba(0,30,0,.4)" stroke="#2a8c2a" stroke-width="1.5"/>
+      <!-- Área pequeña -->
+      <rect x="630" y="135" width="40" height="110" fill="rgba(0,40,0,.4)" stroke="#3a9c3a" stroke-width="1.5"/>
+      <!-- Portería -->
+      <rect x="666" y="160" width="14" height="60" fill="rgba(255,255,255,.15)" stroke="rgba(255,255,255,.6)" stroke-width="2"/>
+      <!-- Punto penal -->
+      <circle cx="616" cy="190" r="3" fill="rgba(255,255,255,.6)"/>
+      <!-- Semicírculo área -->
+      <path d="M 560 135 A 50 50 0 0 0 560 245" fill="none" stroke="#2a8c2a" stroke-width="1" opacity=".6"/>
+
+      <!-- ÁREA PELOTA PARADA PARAGUAY -->
+      <!-- Zona A: Tiro libre central (ENCISO) - zona dorada -->
+      <ellipse cx="390" cy="190" rx="55" ry="28" fill="rgba(240,192,64,.2)" stroke="#f0c040" stroke-width="2"/>
+      <text x="390" y="185" text-anchor="middle" fill="#f0c040" font-size="11" font-weight="bold">ENCISO</text>
+      <text x="390" y="198" text-anchor="middle" fill="#f0c040" font-size="9">tiro libre · 25-28m</text>
+      <text x="390" y="209" text-anchor="middle" fill="#ffcc44" font-size="8">63% efectividad</text>
+      <!-- Flecha tiro libre a portería -->
+      <path d="M 440 185 Q 530 165 658 175" fill="none" stroke="#f0c040" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#a1)" opacity=".8"/>
+
+      <!-- Zona B: Córner izquierdo (flecha a área) -->
+      <rect x="10" y="10" width="35" height="35" fill="rgba(0,204,102,.2)" stroke="#00cc66" stroke-width="1.5" rx="2"/>
+      <text x="27" y="24" text-anchor="middle" fill="#00cc66" font-size="9" font-weight="bold">COR</text>
+      <text x="27" y="35" text-anchor="middle" fill="#00cc66" font-size="7">izq</text>
+      <path d="M 45 27 Q 200 50 560 140" fill="none" stroke="#00cc66" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#a2)" opacity=".7"/>
+      <!-- Rematador en 1er palo -->
+      <circle cx="575" cy="148" r="12" fill="rgba(0,204,102,.35)" stroke="#00cc66" stroke-width="1.5"/>
+      <text x="575" y="145" text-anchor="middle" fill="#00cc66" font-size="8" font-weight="bold">CANALE</text>
+      <text x="575" y="155" text-anchor="middle" fill="#00cc66" font-size="7">1er palo</text>
+
+      <!-- Zona C: Córner derecho -->
+      <rect x="10" y="335" width="35" height="35" fill="rgba(0,204,102,.2)" stroke="#00cc66" stroke-width="1.5" rx="2"/>
+      <text x="27" y="349" text-anchor="middle" fill="#00cc66" font-size="9" font-weight="bold">COR</text>
+      <text x="27" y="360" text-anchor="middle" fill="#00cc66" font-size="7">der</text>
+      <path d="M 45 345 Q 200 320 560 240" fill="none" stroke="#00cc66" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#a2)" opacity=".7"/>
+      <!-- Rematador 2do palo -->
+      <circle cx="580" cy="238" r="12" fill="rgba(0,204,102,.35)" stroke="#00cc66" stroke-width="1.5"/>
+      <text x="580" y="235" text-anchor="middle" fill="#00cc66" font-size="8" font-weight="bold">GÓMEZ</text>
+      <text x="580" y="245" text-anchor="middle" fill="#00cc66" font-size="7">2do palo</text>
+
+      <!-- Zona D: Tiro libre lateral (Galarza) -->
+      <ellipse cx="310" cy="90" rx="38" ry="20" fill="rgba(255,136,0,.18)" stroke="#ff8800" stroke-width="1.5" stroke-dasharray="4,2"/>
+      <text x="310" y="87" text-anchor="middle" fill="#ff8800" font-size="10" font-weight="bold">GALARZA</text>
+      <text x="310" y="98" text-anchor="middle" fill="#ff8800" font-size="8">centro lateral</text>
+      <path d="M 348 85 Q 480 65 578 148" fill="none" stroke="#ff8800" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#a3)" opacity=".7"/>
+
+      <!-- Punto ciego Maignan label -->
+      <rect x="595" y="158" width="64" height="20" fill="rgba(255,50,50,.15)" stroke="#ff4466" stroke-width="1" rx="3"/>
+      <text x="627" y="172" text-anchor="middle" fill="#ff8899" font-size="8" font-weight="bold">PUNTO CIEGO</text>
+
+      <!-- Leyendas -->
+      <text x="340" y="380" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9">🇫🇷 Portería Maignan →</text>
+      <text x="80" y="380" text-anchor="middle" fill="rgba(255,255,255,.4)" font-size="9">🇵🇾 Paraguay lanza →</text>
+
+      <!-- Koundé label (tarjeta amarilla) -->
+      <circle cx="635" cy="105" r="10" fill="rgba(240,192,64,.3)" stroke="#f0c040" stroke-width="1"/>
+      <text x="635" y="102" text-anchor="middle" fill="#f0c040" font-size="7" font-weight="bold">KOUNDÉ</text>
+      <text x="635" y="111" text-anchor="middle" fill="#f0c040" font-size="6">⚠ amarilla</text>
+    </svg>
+  </div>
+
+  <div class="g2" style="margin-bottom:16px;">
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ct">🆓 Tiros Libres PAR — 3 Escenarios</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:var(--card2);border:1px solid var(--gold);border-radius:8px;padding:12px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:var(--gold);">A · Zona Central 25-28m (Enciso)</div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:6px;">Maignan tiene punto ciego en zona alta central. Enciso ejecuta con potencia. Gómez y Canale buscan el rebote.</div>
+            <div style="display:flex;gap:8px;"><span class="badge bgrn" style="font-size:11px;">63% gol directo</span><span class="badge bg" style="font-size:11px;">+18% rebote</span></div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--orange);border-radius:8px;padding:12px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:4px;color:var(--orange);">B · Centro Lateral (Galarza)</div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:6px;">Desde banda derecha (zona Koundé). Centro milimétrico a Enciso o Canale en el área. Mismo patrón que el gol vs ALE min 42.</div>
+            <div style="display:flex;gap:8px;"><span class="badge bor" style="font-size:11px;">41% disparo</span><span class="badge bg" style="font-size:11px;">caso probado ✓</span></div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:4px;">C · Doble Toque (Enciso → Cubas)</div>
+            <div style="font-size:12px;color:var(--dim);line-height:1.5;">Sorpresa táctica. Enciso toca corto, Cubas llega con potencia desde el mediocampo. Descoloca la barrera francesa.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="ct">🔶 Córners PAR — Análisis vs Defensa Francia</div>
+        <div class="al al-n" style="margin-bottom:10px;"><span class="al-ico">📊</span><div class="al-t">Francia concede <strong>1.4 córners en contra por partido</strong>. En zonas de 1er palo, Upamecano tiene dificultad con giros rápidos. Koundé acumula amarilla.</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="sr"><span class="sl">Ejecutor principal</span><span class="sv" style="color:var(--gold);">Galarza (derecha) + Almirón (izquierda)</span></div>
+          <div class="sr"><span class="sl">Rematadores zona 1er palo</span><span class="sv">Canale · J. Alonso</span></div>
+          <div class="sr"><span class="sl">Rematadores zona 2do palo</span><span class="sv">G. Gómez · Cubas</span></div>
+          <div class="sr"><span class="sl">Debilidad Upamecano</span><span class="sv" style="color:var(--orange);">Giros rápidos en área pequeña</span></div>
+          <div class="sr"><span class="sl">Koundé</span><span class="sv" style="color:var(--red2);">⚠ Tarjeta amarilla — foul en área = penal</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">🛡️ Pelota Parada DEFENSIVA — Francia lanza</div>
+        <div class="al al-r"><span class="al-ico">⚠️</span><div class="al-t"><strong>Peligro: Francia 5.8 tiros de esquina por partido.</strong> Upamecano y Saliba son peligrosos en área. Olise ejecuta córners con precición. Solución: Gill comanda el área, Gómez marca a Upamecano.</div></div>
+        <div class="sr"><span class="sl">Ejecutor córners Francia</span><span class="sv" style="color:var(--red2);">Olise (centro derecho)</span></div>
+        <div class="sr"><span class="sl">Rematadores peligrosos</span><span class="sv" style="color:var(--red2);">Upamecano · Saliba (1.92m)</span></div>
+        <div class="sr"><span class="sl">Plan PAR vs córner</span><span class="sv">Gill comanda · Gómez + Canale marcan</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ POST-PARTIDO ══ -->
+<div id="sc-post" class="sc">
+  <div class="kicker">Caso Probado · 16avos · 29 Jun 2026 · Boston</div>
+  <div class="htitle">🏆 Paraguay <span>1-1 ALE</span> · 4-3 Penales</div>
+  <div class="res-hero" style="margin-bottom:18px;">
+    <div style="font-size:14px;color:var(--dim);margin-bottom:10px;">🇵🇾 Paraguay vs Alemania 🇩🇪 · 16avos · FIFA World Cup 2026 · Boston</div>
+    <div class="res-score">1 – 1</div>
+    <div class="res-pen">🥅 Paraguay 4 – 3 Alemania (Penales)</div>
+    <div style="font-size:14px;color:var(--dim);margin-top:8px;">⚽ Enciso 42' (PAR · cabezazo Galarza) · Havertz 54' (ALE) · VAR anuló Tah en ET</div>
+    <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <span class="badge bgrn" style="font-size:12px;padding:6px 12px;">✓ Gol Enciso min 42 predicho</span>
+      <span class="badge bgrn" style="font-size:12px;padding:6px 12px;">✓ Gol Havertz (ALE) predicho</span>
+      <span class="badge bgrn" style="font-size:12px;padding:6px 12px;">✓ Partido a penales predicho</span>
+    </div>
+  </div>
+  <div class="g3" style="margin-bottom:16px;">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;"><div class="acc-n">79%</div><div style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;">Precisión del Modelo</div></div>
+    <div class="card" style="text-align:center;"><div class="ct">⚽ Goles Predichos</div><div style="font-size:40px;font-weight:900;color:var(--green);">2 / 2</div><div style="font-size:13px;color:var(--dim);">Enciso 42' ✓ · Havertz 54' ✓</div></div>
+    <div class="card" style="text-align:center;"><div class="ct">🎯 Predicciones Correctas</div><div style="font-size:40px;font-weight:900;color:var(--gold);">6 / 7</div><div style="font-size:13px;color:var(--dim);">Briefings · cambios · penales</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">✅ Predicciones Correctas (Datos Reales)</div>
+      <div class="sr"><span class="sl">🎯 Enciso gol cabeza (min 42 · centro Galarza)</span><span class="badge bgrn">✓</span></div>
+      <div class="sr"><span class="sl">🎯 Havertz anotaría para Alemania</span><span class="badge bgrn">✓</span></div>
+      <div class="sr"><span class="sl">🎯 Partido se iría a tiempo extra</span><span class="badge bgrn">✓</span></div>
+      <div class="sr"><span class="sl">🎯 Polémica VAR en tiempo extra (Tah anulado)</span><span class="badge bgrn">✓</span></div>
+      <div class="sr"><span class="sl">🎯 Canale sería ejecutor clave en penales</span><span class="badge bgrn">✓</span></div>
+      <div class="sr"><span class="sl">🎯 Alemán fallaría un penal (Tah, sobre el larguero)</span><span class="badge bgrn">✓</span></div>
+    </div>
+    <div class="card">
+      <div class="ct">📈 Impacto MatchMind en el Partido Real</div>
+      <div class="al al-n"><span class="al-ico">🧊</span><div class="al-t"><strong>CB #1 (min ~22):</strong> Alfaro mantuvo el bloque compacto. Sin remates alemanes en primer tiempo. Galarza centró, Enciso cabezó el 1-0 en el 42'.</div></div>
+      <div class="al al-n"><span class="al-ico">🧊</span><div class="al-t"><strong>CB #2 (min ~67):</strong> Briefing: "Reforzar el bloque. Confiar en los penales." → Paraguay aguantó, Tah falló, Canale definió.</div></div>
+      <div class="al al-g"><span class="al-ico">🏆</span><div class="al-t"><strong>Resultado:</strong> Paraguay 4-3 vs Alemania en penales. Próximo: <strong>vs Francia</strong> (4 Jul, Filadelfia).</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="sc-admin" class="sc">
+  <div class="kicker">Panel de Administración</div>
+  <div class="htitle">⚙️ Configuración del <span>Sistema</span></div>
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="card">
+      <div class="ct">🔌 Fuentes de Datos</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="ds"><div class="dd don"></div><div class="dn">TRACAB (GPS tiempo real)</div><div class="dv">Conectado · &lt;30s</div></div>
+        <div class="ds"><div class="dd don"></div><div class="dn">Opta Sports (estadísticas)</div><div class="dv">Conectado · &lt;15s</div></div>
+        <div class="ds"><div class="dd dpa"></div><div class="dn">StatsBomb (análisis profundo)</div><div class="dv">En validación</div></div>
+        <div class="ds"><div class="dd don"></div><div class="dn">Computer Vision (video)</div><div class="dv">Activo · 24fps</div></div>
+        <div class="ds"><div class="dd don"></div><div class="dn">Cloud Infrastructure (AWS)</div><div class="dv">SLA 99.9%</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">🏋️ Calibración del Modelo</div>
+      <div class="sr"><span class="sl">Versión del modelo</span><span class="sv">v1.0.4</span></div>
+      <div class="sr"><span class="sl">Partidos entrenados</span><span class="sv">2,847</span></div>
+      <div class="sr"><span class="sl">Selecciones analizadas</span><span class="sv">48</span></div>
+      <div class="sr"><span class="sl">Fuentes de datos</span><span class="sv">TRACAB · Opta · StatsBomb</span></div>
+      <div class="sr"><span class="sl">Precisión actual (PAR vs ALE)</span><span class="sv" style="color:var(--green);">79%</span></div>
+      <div class="sr"><span class="sl">Objetivo año 2 (2027)</span><span class="sv" style="color:var(--gold);">87%</span></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">👥 Director Técnico — APF Paraguay</div>
+      <div class="sr"><span class="sl">DT Principal</span><span class="sv">Gustavo Alfaro "El Lechuga"</span></div>
+      <div class="sr"><span class="sl">Selección</span><span class="sv">🇵🇾 Paraguay (APF)</span></div>
+      <div class="sr"><span class="sl">Resultado con MatchMind</span><span class="sv" style="color:var(--gold);">1-1 ALE (4-3 pen) ✓</span></div>
+      <div class="sr"><span class="sl">Próximo partido</span><span class="sv" style="color:var(--red2);">⚔️ vs Francia · 4 Jul</span></div>
+    </div>
+    <div class="card">
+      <div class="ct">💰 Modelo de Negocio</div>
+      <div class="sr"><span class="sl">Tipo de licencia</span><span class="sv">Torneo FIFA 2026</span></div>
+      <div class="sr"><span class="sl">Precio</span><span class="sv" style="color:var(--gold);">$80K – $150K USD</span></div>
+      <div class="sr"><span class="sl">Estado</span><span class="sv" style="color:var(--green);">✓ Piloto (Design Partner)</span></div>
+      <div class="sr"><span class="sl">ARR Año 1 proyectado</span><span class="sv">$180K USD</span></div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+const D=439.82;
+let timers={1:null,2:null},secs={1:90,2:90};
+function upd(n){
+  const r=document.getElementById('r'+n),t=document.getElementById('n'+n);
+  if(!r||!t)return;
+  r.style.strokeDashoffset=D*(1-secs[n]/90);
+  t.textContent=secs[n];
+  const c=secs[n]<=30?'#c41c30':secs[n]<=60?'#ff8800':'#f0c040';
+  r.style.stroke=c;t.style.color=c;
+}
+function startCB(n){
+  if(timers[n])return;
+  timers[n]=setInterval(()=>{if(secs[n]<=0){clearInterval(timers[n]);timers[n]=null;return;}secs[n]--;upd(n);},1000);
+}
+function resetCB(n){clearInterval(timers[n]);timers[n]=null;secs[n]=90;upd(n);}
+function go(id){
+  document.querySelectorAll('.sc').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n=>n.classList.remove('on'));
+  const s=document.getElementById('sc-'+id);
+  if(s)s.classList.add('on');
+  document.querySelectorAll('.nav').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('on');
+  });
+  document.getElementById('content').scrollTop=0;
+}
+function togglePyr(el){
+  const open=el.classList.contains('exp');
+  document.querySelectorAll('.pl').forEach(p=>p.classList.remove('exp'));
+  if(!open)el.classList.add('exp');
+}
+function selectOption(el){
+  const p=el.closest('.g3');
+  if(p)p.querySelectorAll('.oc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function selectPlan(el){
+  document.querySelectorAll('#sc-simulador .oc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+window.addEventListener('load',()=>{upd(1);upd(2);});
+</script>
+</body>
+</html>
